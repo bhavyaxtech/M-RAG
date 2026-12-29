@@ -1,5 +1,7 @@
 # M-RAG: multimodal retrieval over hardware datasheets
 
+Conference paper author: **Akkenapally Bhavya Sri**.
+
 I built M-RAG to answer questions about hardware datasheets when the answer sits in a figure or table. Pinout diagrams, package drawings and dense electrical-characteristics tables hold most of the values an engineer looks up, and plain text extraction misses them. The pipeline parses each datasheet into text chunks, figures and tables, captions every figure and table with a vision model, and indexes captions and text in one embedding space. At question time it retrieves the top segments, attaches the original crops of any figures or tables to the model call, and answers with inline citations that open the source page. It is for engineers and students who work from datasheets and want page-level evidence. The hardware corpus covers five datasheets. A second corpus of 20 STM32F103 reference documents is indexed but not evaluated.
 
 ## Results

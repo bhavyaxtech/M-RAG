@@ -33,6 +33,7 @@ export function DocSidebar({
         <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.14em] text-neutral-500">
           Document intelligence
         </p>
+        <p className="mt-2 text-sm text-neutral-700">Akkenapally Bhavya Sri</p>
       </div>
 
       <nav

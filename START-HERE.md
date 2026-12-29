@@ -6,7 +6,7 @@ You need to do three things. That's it.
 
 ## 1. Get the code
 
-Open https://github.com/abhilashHQ/Multimodal-Rag and download it as a ZIP
+Open https://github.com/bhavyaxtech/M-RAG and download it as a ZIP
 (green **Code** button → **Download ZIP**), then right-click the ZIP → **Extract All**,
 and extract it to a **short folder** such as `C:\Multimodal-Rag`. Some files sit deep
 inside, and Windows drops them if the folder path is long (deep OneDrive folders are
@@ -15,7 +15,7 @@ the usual culprit).
 Or, if you have Git installed:
 
 ```
-git clone https://github.com/abhilashHQ/Multimodal-Rag.git C:\Multimodal-Rag
+git clone https://github.com/bhavyaxtech/M-RAG.git C:\Multimodal-Rag
 ```
 
 ## 2. Install Python and Node.js (once)
@@ -46,10 +46,9 @@ When you're finished, close the window or press `Ctrl` + `C` in it.
 
 Each answer takes 10 to 20 seconds and appears all at once.
 
-> **Azure mode (optional).** If Abhilash sends you a `.env` file, save it in the
-> folder next to `run.bat` before step 3 and the demo uses Azure instead. It must
-> be named exactly `.env`, not `.env.txt`. Without it, `run.bat` creates one for
-> the free setup described above.
+> **Azure mode (optional).** Before step 3, copy `.env.example` to `.env` in the
+> folder next to `run.bat` and fill in your Azure OpenAI settings. Without a
+> `.env` file, `run.bat` creates one for the free setup described above.
 
 ---
 
@@ -112,4 +111,5 @@ Open a Command Prompt and run `npm install -g @openai/codex@latest`, then try ag
 Install the Microsoft Visual C++ Redistributable from
 https://aka.ms/vs/17/release/vc_redist.x64.exe, restart, and try again.
 
-**Anything else:** take a photo of the black window and send it to Abhilash.
+**Anything else:** open an issue in this repository with the error message and
+the steps that produced it. Remove any credentials from the message first.

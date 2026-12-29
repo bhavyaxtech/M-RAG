@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "M-RAG — Multimodal datasheet retrieval",
+  title: "M-RAG · Akkenapally Bhavya Sri",
   description:
     "Document-scoped multimodal retrieval across technical datasheets.",
 }
