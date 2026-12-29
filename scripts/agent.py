@@ -85,6 +85,7 @@ ROUTER_PROMPT = """You route messages for an assistant that answers questions us
 Classify the newest message.
 
 Return "datasheet" when answering it well would use the active document scope: any question about pins, packages, registers, electrical or timing characteristics, absolute maximum ratings, peripherals, or anything else printed there, including follow-up questions that depend on earlier turns.
+Classify requests to summarize, compare, or cite the documents or components in the active library as "datasheet", even when no part or parameter is named. For a broad comparison, search for the components' functions and key features.
 
 Return "out_of_scope" when it is clearly a hardware or datasheet question, but it asks about a different part or document from the one that is active. This is not general conversation. {scope_instruction}
 

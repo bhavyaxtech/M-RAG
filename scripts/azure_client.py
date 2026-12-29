@@ -319,6 +319,7 @@ def generate(
         try:
             response = _cloudflare_client().chat.completions.create(
                 model=deployment, messages=messages, max_tokens=1024,
+                extra_body={"chat_template_kwargs": {"enable_thinking": False}} if model == "luna" else None,
             )
         except APIStatusError as exc:
             raise _cloudflare_error(exc) from None
