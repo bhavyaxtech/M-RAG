@@ -52,6 +52,11 @@ export async function* streamChat({
     signal,
   })
 
+  if (!response.ok && [413, 422, 429].includes(response.status)) {
+    const error: { detail?: unknown } | null = await response.json().catch(() => null)
+    if (typeof error?.detail === "string") throw new Error(error.detail)
+  }
+
   if (!response.ok || !response.body) {
     throw new Error(
       `The answer service is unavailable (${response.status}). Please try again.`

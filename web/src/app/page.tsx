@@ -197,8 +197,8 @@ export default function ChatPage() {
                     </h1>
                     <p className="mt-1 text-[12px] text-muted-foreground">
                       {searchCollection
-                        ? `All ${activeCorpus?.documents.length} PDFs Â· ${activePages.toLocaleString()} pages Â· one conversation`
-                        : `${activePages.toLocaleString()} pages Â· this document only`}
+                        ? `All ${activeCorpus?.documents.length} PDFs · ${activePages.toLocaleString()} pages · one conversation`
+                        : `${activePages.toLocaleString()} pages · this document only`}
                     </p>
                   </div>
                   <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-neutral-500">

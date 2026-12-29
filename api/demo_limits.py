@@ -19,10 +19,12 @@ class DemoLimits:
         self.lock = Lock()
 
     def admit(self, request: ChatRequest) -> None:
+        max_sources = 8 if request.scope == "collection" else 5
+        if request.k > max_sources:
+            raise HTTPException(status_code=422, detail=f"This chat can retrieve up to {max_sources} sources per question.")
         if (
             len(request.message) > 2000
             or sum(len(turn.content) for turn in request.history[-6:]) > 24000
-            or request.k > 5
         ):
             raise HTTPException(status_code=413, detail="Question or conversation is too long for the public demo.")
 
