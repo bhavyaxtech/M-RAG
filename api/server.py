@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 import json
 import mimetypes
+import os
 from pathlib import Path
 import threading
 import time
@@ -20,6 +21,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 import pymupdf
 
+from api.demo_limits import DemoLimits
 from api.models import ChatRequest
 from scripts.agent import (
     Evidence,
@@ -35,6 +37,7 @@ from scripts.agent import (
     router_deployment,
 )
 from scripts.azure_client import warm_up
+from scripts.config import embed_provider, get_settings, llm_provider
 from scripts.corpus import (
     Corpus,
     Document,
@@ -413,7 +416,16 @@ def _load_startup_state() -> StartupState:
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    budget = os.getenv("MRAG_DEMO_BUDGET_USD")
+    app.state.demo_limits = None
+    if budget is not None:
+        if embed_provider() != "azure" or llm_provider() != "azure":
+            raise RuntimeError("The public demo budget requires Azure providers.")
+        get_settings()
+        app.state.demo_limits = DemoLimits(
+            PAGE_CACHE_DIR / "demo-usage.json", float(budget)
+        )
     app.state.startup = _load_startup_state()
     # Loading a local embedder or probing the Codex CLI takes tens of seconds;
     # do it now so the first question does not pay for it.
@@ -697,6 +709,8 @@ def _chat_events(
 def health(request: Request) -> dict[str, bool | str]:
     """Return service status and whether the persisted indexes are available."""
     state = _startup(request)
+    if getattr(request.app.state, "demo_limits", None) is not None and not state.indexes_ready:
+        raise HTTPException(status_code=503, detail="Search indexes are unavailable.")
     return {"status": "ok", "indexes_ready": state.indexes_ready}
 
 
@@ -711,8 +725,13 @@ def chat(chat_request: ChatRequest, request: Request) -> StreamingResponse:
     """Stream one agent turn as compact server-sent JSON events."""
     corpus = _resolve_chat_corpus(chat_request)
     state = _startup(request)
+    events = _chat_events(chat_request, state, corpus)
+    limits = getattr(request.app.state, "demo_limits", None)
+    if limits is not None:
+        limits.admit(chat_request)
+        events = limits.stream(events)
     return StreamingResponse(
-        _chat_events(chat_request, state, corpus),
+        events,
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
