@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>M-RAG Demo · Akkenapally Bhavya Sri</title>
+  <meta name="description" content="Compare recorded multimodal and text-only answers to hardware datasheet questions in this demo by Akkenapally Bhavya Sri.">
+  <meta property="og:title" content="M-RAG Demo · Akkenapally Bhavya Sri">
+  <meta property="og:description" content="Explore recorded answers backed by pin diagrams and tables from hardware datasheets.">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="top" aria-label="Project links">
+        <span class="mark">M-RAG</span>
+        <a href="https://github.com/bhavyaxtech/M-RAG">GitHub repository</a>
+      </nav>
+      <h1>Multimodal retrieval for technical documents</h1>
+      <p class="author">Akkenapally Bhavya Sri · IC⁴S 2026</p>
+      <p class="intro">Compare recorded answers to datasheet questions and inspect the diagrams and tables that support them. This guided demo uses saved evaluation results.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <nav class="examples" aria-label="Jump to an example">
+      <a href="#esp32">ESP32 pinout</a>
+      <a href="#lm317">LM317 thermal table</a>
+      <a href="#stm32">STM32 pin diagram</a>
+    </nav>
+    <section class="example" id="esp32" aria-labelledby="question-esp32">
+      <p class="device">ESP32-WROOM-32E/32UE · Pin layout</p>
+      <h2 id="question-esp32">Which module pin is TXD0, and which function does it expose?</h2>
+      <div class="comparison">
+        <div><h3>M-RAG answer</h3><p><strong>TXD0 is module pin 35.</strong> It exposes GPIO1 / U0TXD, the UART0 transmit function.</p></div>
+        <div><h3>Text-only answer</h3><p>The retrieved text didn’t contain the relevant pin-definition row, so the baseline could not identify the pin.</p></div>
+      </div>
+      <details><summary>Inspect the pin layout · Page 10</summary>
+        <a class="page" href="assets/esp32-wroom-32e-32ue-p10.jpg"><img loading="lazy" src="assets/esp32-wroom-32e-32ue-p10.jpg" width="1034" height="1462" alt="ESP32 module datasheet page 10, including the pin layout showing TXD0 at pin 35"></a>
+        <a class="source" href="https://github.com/bhavyaxtech/M-RAG/blob/main/data/raw/hardware/esp32-wroom-32e-32ue.pdf">Open the ESP32 datasheet</a>
+      </details>
+    </section>
+    <section class="example" id="lm317" aria-labelledby="question-lm317">
+      <p class="device">LM317 · Thermal metric table</p>
+      <h2 id="question-lm317">What is the junction-to-board thermal resistance of the new-chip, four-pin SOT-223 package?</h2>
+      <div class="comparison">
+        <div><h3>M-RAG answer</h3><p>The new-chip LM317 in the DCY (SOT-223), four-pin package has an <strong>RθJB of 8.4 °C/W</strong>.</p></div>
+        <div><h3>Text-only answer</h3><p>The baseline found the package and thermal section, but its retrieved text omitted the table and the resistance value.</p></div>
+      </div>
+      <details><summary>Inspect the thermal metric table · Page 7</summary>
+        <a class="page" href="assets/lm317-p7.jpg"><img loading="lazy" src="assets/lm317-p7.jpg" width="1063" height="1375" alt="LM317 datasheet page 7, including the thermal resistance table for the new-chip DCY package"></a>
+        <a class="source" href="https://github.com/bhavyaxtech/M-RAG/blob/main/data/raw/hardware/lm317.pdf">Open the LM317 datasheet</a>
+      </details>
+    </section>
+    <section class="example" id="stm32" aria-labelledby="question-stm32">
+      <p class="device">STM32F103xx · Package pin diagram</p>
+      <h2 id="question-stm32">Which physical pin is assigned to PA9 in the LQFP48 package?</h2>
+      <div class="comparison">
+        <div><h3>M-RAG answer</h3><p>In the STM32F103xx LQFP48 package, <strong>PA9 is physical pin 30</strong>.</p></div>
+        <div><h3>Text-only answer</h3><p>The baseline found the package dimensions and pin count but could not identify the PA9 assignment.</p></div>
+      </div>
+      <details><summary>Inspect Figure 8 · Page 26</summary>
+        <a class="page" href="assets/stm32f103c8-p26.jpg"><img loading="lazy" src="assets/stm32f103c8-p26.jpg" width="1033" height="1462" alt="STM32F103C8 datasheet page 26 with Figure 8, the LQFP48 pinout"></a>
+        <a class="source" href="https://github.com/bhavyaxtech/M-RAG/blob/main/data/raw/hardware/stm32f103c8.pdf">Open the STM32 datasheet</a>
+      </details>
+    </section>
+    <footer class="wrap-up">
+      <p>In the repository’s hand-graded evaluation, M-RAG answered <strong>8 of 13</strong> visual questions correctly and the text-only baseline answered <strong>0 of 13</strong>.</p>
+      <a href="https://github.com/bhavyaxtech/M-RAG/blob/main/eval/results.csv">View the recorded evaluation results</a>
+    </footer>
+  </main>
+</body>
+</html>
