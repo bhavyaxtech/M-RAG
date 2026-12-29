@@ -2,7 +2,7 @@
 
 This is the only module that talks to a model. Pipeline code must use
 ``embed_text``, ``generate``, or ``generate_stream``. Providers are chosen in
-``.env``: ``EMBED_PROVIDER`` (azure | local) and ``LLM_PROVIDER`` (azure | codex).
+``.env`` via ``EMBED_PROVIDER`` and ``LLM_PROVIDER``.
 """
 
 import base64
@@ -31,9 +31,12 @@ from openai.types.chat import (
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
 from scripts.config import (
+    cloudflare_credentials,
     codex_capabilities,
     codex_command,
+    embedding_deployment_name,
     embed_provider,
+    generation_deployment_name,
     get_settings,
     llm_provider,
     local_embedding_model,
@@ -72,6 +75,25 @@ def _client() -> OpenAI:
         api_key=settings.api_key,
         base_url=f"{settings.endpoint}/openai/v1",
     )
+
+
+@lru_cache(maxsize=1)
+def _cloudflare_client() -> OpenAI:
+    account, token = cloudflare_credentials()
+    if len(account) != 32 or any(char not in "0123456789abcdef" for char in account.lower()):
+        raise RuntimeError("CLOUDFLARE_ACCOUNT_ID must be a 32-character hexadecimal account ID.")
+    return OpenAI(
+        api_key=token,
+        base_url=f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1",
+        max_retries=0,
+        timeout=70,
+    )
+
+
+def _cloudflare_error(exc: APIStatusError) -> RuntimeError:
+    if exc.status_code == 429:
+        return RuntimeError("The free live model is temporarily at capacity. Please try again later.")
+    return RuntimeError(f"The live model could not complete the request (HTTP {exc.status_code}).")
 
 
 def _image_url(image: str) -> str:
@@ -237,13 +259,7 @@ def _validated_request(
     if instructions:
         messages.append({"role": "system", "content": instructions})
     messages.append({"role": "user", "content": content})
-    settings = get_settings()
-    deployment = {
-        "sol": settings.sol_deployment,
-        "luna": settings.luna_deployment,
-        "terra": settings.terra_deployment,
-    }[model]
-    return messages, deployment
+    return messages, generation_deployment_name(model)
 
 
 @overload
@@ -265,14 +281,19 @@ def embed_text(text: str | list[str]) -> list[float] | list[list[float]]:
         local_vectors = _local_embed(texts)
         return local_vectors[0] if isinstance(text, str) else local_vectors
 
-    settings = get_settings()
-    budget = CURRENT_BUDGET.get()
-    reservation = budget.reserve("embedding", settings.embedding_deployment, "\n".join(texts)) if budget else None
-    client = _client().with_options(max_retries=0, timeout=120) if budget else _client()
-    response = client.embeddings.create(
-        model=settings.embedding_deployment,
-        input=text,
-    )
+    cloudflare = embed_provider() == "cloudflare"
+    budget = None if cloudflare else CURRENT_BUDGET.get()
+    deployment = embedding_deployment_name()
+    reservation = budget.reserve("embedding", deployment, "\n".join(texts)) if budget else None
+    client = _cloudflare_client() if cloudflare else _client()
+    if budget:
+        client = client.with_options(max_retries=0, timeout=120)
+    try:
+        response = client.embeddings.create(model=deployment, input=text)
+    except APIStatusError as exc:
+        if cloudflare:
+            raise _cloudflare_error(exc) from None
+        raise
     if budget:
         budget.settle(reservation, response.usage, response.model)
     ordered = sorted(response.data, key=lambda item: item.index)
@@ -294,6 +315,17 @@ def generate(
     if llm_provider() == "codex":
         return _codex_generate(prompt, images, model, instructions)
     messages, deployment = _validated_request(prompt, images, model, instructions)
+    if llm_provider() == "cloudflare":
+        try:
+            response = _cloudflare_client().chat.completions.create(
+                model=deployment, messages=messages, max_tokens=1024,
+            )
+        except APIStatusError as exc:
+            raise _cloudflare_error(exc) from None
+        result = response.choices[0].message.content
+        if not result:
+            raise RuntimeError("Cloudflare Workers AI returned an empty response.")
+        return result
     budget = CURRENT_BUDGET.get()
     reservation = budget.reserve(model, deployment, prompt + (instructions or ""), len(images or [])) if budget else None
     options = {"max_completion_tokens": MAX_OUTPUT_TOKENS} if budget else {}
@@ -363,6 +395,9 @@ def generate_stream(
     """
     if llm_provider() == "codex":
         yield _codex_generate(prompt, images, model, instructions)
+        return
+    if llm_provider() == "cloudflare":
+        yield generate(prompt, images, model, instructions=instructions)
         return
     stream = _open_stream(prompt, images, model, instructions)
     produced_any = False

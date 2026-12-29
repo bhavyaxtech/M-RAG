@@ -37,7 +37,7 @@ from scripts.agent import (
     router_deployment,
 )
 from scripts.azure_client import warm_up
-from scripts.config import embed_provider, get_settings, llm_provider
+from scripts.config import cloudflare_credentials, embed_provider, get_settings, llm_provider
 from scripts.corpus import (
     Corpus,
     Document,
@@ -419,7 +419,12 @@ def _load_startup_state() -> StartupState:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     budget = os.getenv("MRAG_DEMO_BUDGET_USD")
     app.state.demo_limits = None
-    if budget is not None:
+    if llm_provider() == "cloudflare" or embed_provider() == "cloudflare":
+        if llm_provider() != "cloudflare" or embed_provider() != "cloudflare" or budget is not None:
+            raise RuntimeError("Select Cloudflare for both providers and omit the Azure demo budget.")
+        cloudflare_credentials()
+        app.state.demo_limits = DemoLimits(PAGE_CACHE_DIR / "demo-usage.json")
+    elif budget is not None:
         if embed_provider() != "azure" or llm_provider() != "azure":
             raise RuntimeError("The public demo budget requires Azure providers.")
         get_settings()

@@ -23,7 +23,7 @@ def _required_env(name: str) -> str:
     if not value:
         raise RuntimeError(
             f"Missing required environment variable {name}. "
-            + "Copy .env.example to .env and fill in the Azure deployment settings."
+            + "See .env.example for provider setup."
         )
     return value
 
@@ -41,9 +41,11 @@ class AzureOpenAISettings:
 
 AZURE_EMBEDDING_MODEL = "text-embedding-3-large"
 DEFAULT_LOCAL_EMBEDDING_MODEL = "BAAI/bge-m3"
+CLOUDFLARE_EMBEDDING_MODEL = "@cf/baai/bge-m3"
+CLOUDFLARE_GENERATION_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 _OPTIONAL_CODEX_FLAGS = ("--ephemeral", "--ignore-user-config", "--ignore-rules")
-EmbedProvider = Literal["azure", "local"]
-LLMProvider = Literal["azure", "codex"]
+EmbedProvider = Literal["azure", "local", "cloudflare"]
+LLMProvider = Literal["azure", "codex", "cloudflare"]
 
 
 _PROCESS_WINS = ("EMBED_PROVIDER", "LLM_PROVIDER")
@@ -67,11 +69,16 @@ def _choice(name: str, allowed: tuple[str, ...]) -> str:
 
 
 def embed_provider() -> EmbedProvider:
-    return cast(EmbedProvider, _choice("EMBED_PROVIDER", ("azure", "local")))
+    return cast(EmbedProvider, _choice("EMBED_PROVIDER", ("azure", "local", "cloudflare")))
 
 
 def llm_provider() -> LLMProvider:
-    return cast(LLMProvider, _choice("LLM_PROVIDER", ("azure", "codex")))
+    return cast(LLMProvider, _choice("LLM_PROVIDER", ("azure", "codex", "cloudflare")))
+
+
+def cloudflare_credentials() -> tuple[str, str]:
+    _load_env()
+    return _required_env("CLOUDFLARE_ACCOUNT_ID"), _required_env("CLOUDFLARE_AI_TOKEN")
 
 
 def local_embedding_model() -> str:
@@ -147,16 +154,22 @@ def codex_capabilities() -> tuple[frozenset[str], frozenset[str]]:
 
 def embedding_model_name() -> str:
     """The model whose vector space the active indexes and queries live in."""
+    if embed_provider() == "cloudflare":
+        return DEFAULT_LOCAL_EMBEDDING_MODEL
     return AZURE_EMBEDDING_MODEL if embed_provider() == "azure" else local_embedding_model()
 
 
 def embedding_deployment_name() -> str:
+    if embed_provider() == "cloudflare":
+        return CLOUDFLARE_EMBEDDING_MODEL
     if embed_provider() == "local":
         return f"local:{local_embedding_model()}"
     return get_settings().embedding_deployment
 
 
 def generation_deployment_name(model: Literal["sol", "luna", "terra"]) -> str:
+    if llm_provider() == "cloudflare":
+        return CLOUDFLARE_GENERATION_MODEL
     if llm_provider() == "codex":
         return f"codex:{resolved_codex_model() or 'account-default'}"
     settings = get_settings()

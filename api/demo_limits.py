@@ -13,8 +13,8 @@ from scripts.usage_budget import CURRENT_BUDGET, UsageBudget
 
 
 class DemoLimits:
-    def __init__(self, ledger: Path, budget_usd: float) -> None:
-        self.budget = UsageBudget(ledger, budget_usd)
+    def __init__(self, ledger: Path, budget_usd: float | None = None) -> None:
+        self.budget = None if budget_usd is None else UsageBudget(ledger, budget_usd)
         self.recent_requests: deque[float] = deque()
         self.lock = Lock()
 
@@ -39,6 +39,9 @@ class DemoLimits:
             self.recent_requests.append(now)
 
     def stream(self, events: Iterator[str]) -> Iterator[str]:
+        if self.budget is None:
+            yield from events
+            return
         while True:
             # Starlette may advance the iterator in a different thread or context
             # on each step. Install the budget only while processing that step.
